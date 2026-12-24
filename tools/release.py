@@ -63,7 +63,7 @@ def validate(name, content):
     if path.suffix != ".png":
         text = content.decode("utf8")
         if re.search(
-            r"(?i)[a-z]:[\\/](?:users|documents and settings)[\\/]|/home/[^/\s]+/|-----BEGIN (?:RSA |OPENSSH )?PRIVATE KEY-----|(?:github_pat_|ghp_|sk-)[A-Za-z0-9_-]{24,}",
+            r"(?i)[a-z]:[\\/](?:users|documents and settings)[\\/]|[/]home/[^/\s]+/|-----BEGIN (?:RSA |OPENSSH )?PRIVATE KEY-----|(?:github_pat_|ghp_|sk-)[A-Za-z0-9_-]{24,}",
             text,
         ):
             raise ValueError("Check personal paths or secrets in " + name)
