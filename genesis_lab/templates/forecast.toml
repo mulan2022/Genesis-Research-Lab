@@ -1,0 +1,20 @@
+title = "短序列预测"
+question = "观测噪声改变时，最近三期均值能比沿用上期观测降低一步预测误差吗？"
+criteria = "预测只用过去信息。按噪声水平比较平均绝对误差，保留不利结果。"
+tracks = ["低噪声的周期信号", "高噪声的周期信号"]
+backend = "local"
+example = "forecast"
+# Leave model empty to use the model configured in Codex.
+model = ""
+effort = "high"
+web_search = false
+max_helpers = 2
+# command = ["python", "{project}/adapter.py"]
+[names]
+phd = "林序"
+phdb = "叶澄"
+mentor = "沈知远"
+review = "顾衡"
+strategy = "周岚"
+user = "夏言"
+memory = "许砚"

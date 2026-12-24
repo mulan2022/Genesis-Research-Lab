@@ -1,0 +1,19 @@
+title = "我的研究项目"
+question = "把这里换成可检验的问题"
+criteria = "写明可接受的证据、比较方法、失败条件和资源约束"
+tracks = ["研究路径 A", "独立的对照路径 B"]
+backend = "codex"
+# Leave model empty to use the model configured in Codex.
+model = ""
+effort = "high"
+web_search = false
+max_helpers = 2
+# command = ["python", "{project}/adapter.py"]
+[names]
+phd = "林序"
+phdb = "叶澄"
+mentor = "沈知远"
+review = "顾衡"
+strategy = "周岚"
+user = "夏言"
+memory = "许砚"

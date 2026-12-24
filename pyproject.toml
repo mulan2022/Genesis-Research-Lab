@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "genesis-research-lab"
+version = "0.1.0"
+description = "A local multi-agent research lab with evidence review, research memory and forked conversations"
+requires-python = ">=3.11"
+authors = [{name = "mulan2022"}]
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
+dependencies = ["psutil>=5.9,<8"]
+keywords = ["research", "multi-agent", "reproducibility"]
+
+[project.scripts]
+genesis-lab = "genesis_lab.__main__:cli"
+
+[tool.setuptools]
+packages = ["genesis_lab"]
+
+[tool.setuptools.package-data]
+genesis_lab = ["*.json", "static/*", "templates/*"]

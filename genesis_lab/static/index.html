@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><title>Genesis Research Lab</title>
+<link rel="stylesheet" href="/lab.css"><link rel="stylesheet" href="/home.css">
+</head>
+<body>
+<header><div class="wrap bar">
+ <a class="logo" href="/"><svg width="32" height="32" viewBox="0 0 32 32" fill="#65e7c1" aria-hidden="true"><path d="M12 1h8v4h5v4h4v6H17v-4h4V9h-9v3H8v10h5v3h8v-5h-6v-4h14v10h-5v4H10v-4H4v-5H1V10h5V5h6z"/></svg>Genesis</a>
+ <nav><a href="#home">研究现场</a><a href="/chat">群聊</a><a href="/#meetings">课题组会</a><a href="/#records">实验记录</a><a href="/#alerts">直报中心</a><a href="#memory">研究记忆</a></nav>
+ <div id="signal"><i></i><span id="status">正在连接</span></div>
+</div></header>
+<main class="wrap">
+<div class="title"><div class="space"><small id="mode"></small><h1 id="study">Genesis Research Lab</h1><p id="question"></p></div><button class="btn" id="control">暂停研究</button></div>
+<div id="errorBox" class="card" hidden></div>
+<div id="overview" class="split">
+<section id="scene" class="card"><canvas id="room" width="448" height="236" aria-label="像素实验室"></canvas><div id="labels"></div>
+<div class="scenefoot"><b id="run"></b><span id="working"></span><span id="stats"></span></div></section>
+<section class="team card"><div class="cap"><h2 class="space">课题组成员</h2><a class="link" href="/chat">进入群聊 ↗</a></div><div id="people"></div></section>
+</div>
+<p id="criteria"></p>
+<section class="card"><div class="cap"><h2 id="section">本轮交付</h2><small id="roundState"></small><select aria-label="轮次" id="round"></select></div><div id="results"></div></section>
+</main><script src="/art.js"></script><script src="/home.js"></script></body></html>

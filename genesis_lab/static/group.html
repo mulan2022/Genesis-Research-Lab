@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><title>群聊 · Genesis Research Lab</title>
+<link rel="stylesheet" href="/lab.css"><link rel="stylesheet" href="/group.css">
+</head>
+<body>
+<header><div class="wrap bar">
+ <a class="logo" href="/"><svg width="32" height="32" viewBox="0 0 32 32" fill="#65e7c1" aria-hidden="true"><path d="M12 1h8v4h5v4h4v6H17v-4h4V9h-9v3H8v10h5v3h8v-5h-6v-4h14v10h-5v4H10v-4H4v-5H1V10h5V5h6z"/></svg>Genesis</a>
+ <nav><a href="/">研究现场</a><a class="on" href="/chat">群聊</a><a href="/#meetings">课题组会</a><a href="/#records">实验记录</a><a href="/#alerts">直报中心</a><a href="/#memory">研究记忆</a></nav>
+ <div id="signal"><i></i><span id="status">正在连接</span></div>
+</div></header>
+<main class="wrap chatLayout">
+ <section class="card chatRoom">
+  <div class="cap"><h1>实验室群聊 <small id="count"></small></h1><button class="btn" id="membersButton">群成员</button></div>
+  <div role="status" id="notice" hidden></div>
+  <div class="stream" id="stream" tabindex="0">
+   <button id="older" hidden>查看更早的消息</button>
+   <div id="welcome" hidden><div id="faces"></div><h2>Genesis 课题组</h2><p>这里还没有消息</p></div>
+   <div id="messages" role="log" aria-label="群消息"></div>
+  </div>
+  <div class="jump"><button id="jump" hidden>新消息 ↓</button></div>
+  <form id="composer">
+   <div id="quoted" hidden><span id="preview"></span><button type="button" id="cancel" aria-label="取消引用">×</button></div>
+   <textarea id="draft" maxlength="2000" aria-label="消息内容" placeholder="发消息，或 @ 一位成员…" rows="3"></textarea>
+   <div class="toolbar"><button type="button" id="mention" aria-label="提及成员">@</button><button type="button" id="emoji" aria-label="表情">☺</button><span class="space"></span><small>Enter 发送 · Shift + Enter 换行</small><button id="send" type="submit" disabled>发送</button></div>
+   <div id="picker" hidden></div><div id="error" role="alert" hidden></div>
+  </form>
+ </section>
+ <aside id="side" class="card"><div class="cap"><h2>群成员</h2><button id="closeSide" aria-label="关闭成员列表">×</button><small>点击 @</small></div>
+ <div id="members"></div>
+ <div class="tip"><b>本机群聊</b><p>@ 会临时分叉。主会话在工作间隙补读群消息和自己的回信，独立评议保持隔离。</p></div></aside>
+</main>
+<script src="/art.js"></script><script src="/group.js"></script>
+</body></html>

@@ -1,0 +1,14 @@
+{
+ "type":"object","additionalProperties":false,
+ "properties":{
+  "summary":{"type":"string"},
+  "evidence":{"type":"array","items":{"type":"string"}},
+  "limits":{"type":"array","items":{"type":"string"}},
+  "sources":{"type":"array","items":{"type":"string"}},
+  "decision":{"type":"string","enum":["approve","revise","stop","record"]},
+  "next":{"type":"string"},
+  "helpers":{"type":"array","items":{"type":"string"}},
+  "alerts":{"type":"array","items":{"type":"string"}}
+ },
+ "required":["summary","evidence","limits","sources","decision","next","helpers","alerts"]
+}

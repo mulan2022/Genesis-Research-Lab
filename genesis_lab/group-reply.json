@@ -1,0 +1,1 @@
+{"type":"object","properties":{"text":{"type":"string","description":"一条群消息，最多2000字；不回复时为空字符串"}},"required":["text"],"additionalProperties":false}

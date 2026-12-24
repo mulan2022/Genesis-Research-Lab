@@ -1,0 +1,20 @@
+title = "书信与会议记录"
+question = "两份示例文本的第一人称用词频率有何差异？"
+criteria = "按千个英文字母词计频，报告计数、分母和小样本限制。"
+tracks = ["私人书信样本 letters.txt", "会议记录样本 minutes.txt"]
+backend = "local"
+example = "corpus"
+# Leave model empty to use the model configured in Codex.
+model = ""
+effort = "high"
+web_search = false
+max_helpers = 2
+# command = ["python", "{project}/adapter.py"]
+[names]
+phd = "林序"
+phdb = "叶澄"
+mentor = "沈知远"
+review = "顾衡"
+strategy = "周岚"
+user = "夏言"
+memory = "许砚"

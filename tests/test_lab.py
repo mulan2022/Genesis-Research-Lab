@@ -1,0 +1,168 @@
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parents[1]
+
+
+class LabTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(dir=BASE)
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / "example lab"
+        self.state = self.path / ".genesis"
+        self.env = dict(
+            os.environ,
+            PYTHONDONTWRITEBYTECODE="1",
+            PYTHONUTF8="1",
+            GENESIS_PROJECT=str(self.path),
+        )
+        self.env.pop("GENESIS_GROUP_MEMBER", None)
+
+    def cmd(self, *args, ok=True):
+        p = subprocess.run(
+            [sys.executable, "-m", "genesis_lab", *args],
+            capture_output=True,
+            cwd=BASE,
+            env=self.env,
+            encoding="utf8",
+        )
+        self.assertEqual(p.returncode == 0, ok, p.stderr)
+        return p.stdout
+
+    def init(self, t="forecast"):
+        self.cmd("init", str(self.path), "--template", t)
+        return self.path / "lab.toml"
+
+    def test_two_rounds(self):
+        self.init()
+        self.cmd("run", "--rounds", "2")
+        first = self.state / "rounds/0001"
+        self.assertEqual(len(list((first / "receipts").glob("*.json"))), 17)
+        self.assertEqual(len(json.loads((first / "meeting.json").read_text("utf8"))), 5)
+        draft = (first / "draft.md").read_text("utf8")
+        self.assertIn("+0.0988", draft)
+        self.assertIn("-0.1923", draft)
+        self.assertIn("MAE", self.cmd("recall", "MAE"))
+        self.assertTrue(
+            json.loads((self.state / "rounds/0002/plan.json").read_text("utf8"))[
+                "memory"
+            ]
+        )
+
+    def test_other_field(self):
+        self.init("corpus")
+        self.cmd("run")
+        report = (self.state / "latest.md").read_text("utf8")
+        self.assertIn("7/26", report)
+        self.assertIn("1/24", report)
+        self.assertNotIn("MAE", report)
+
+    def test_no_overwrite_or_implicit_live(self):
+        self.init("blank")
+        self.cmd("init", str(self.path), ok=False)
+        self.cmd("run", ok=False)
+        self.assertFalse((self.state / "rounds").exists())
+
+    def test_pause_and_resume(self):
+        self.init()
+        self.cmd("pause")
+        self.assertIn("paused", self.cmd("run"))
+        self.assertFalse((self.state / "rounds").exists())
+        self.cmd("resume")
+        self.assertIn("complete", self.cmd("run"))
+
+    def adapter(self):
+        cfg = self.init("blank")
+        cfg.write_text(
+            cfg.read_text("utf8").replace(
+                'backend = "codex"',
+                'backend = "command"\ncommand = '
+                + json.dumps([sys.executable, "{project}/paired.py"]),
+            ),
+            encoding="utf8",
+        )
+        script = self.path / "paired.py"
+        shutil.copyfile(BASE / "examples/paired.py", script)
+        shutil.copyfile(BASE / "examples/pairs.csv", self.path / "materials/pairs.csv")
+        return script
+
+    def test_adapter_and_blindness(self):
+        script = self.adapter()
+        script.write_text(
+            script.read_text("utf8").replace(
+                'rows=request["inputs"]',
+                'assert set(request["inputs"])=={"findings","submissions"} and "memory" not in request\n    rows=request["inputs"]',
+            ),
+            encoding="utf8",
+        )
+        self.cmd("run", "--live")
+        report = (self.state / "latest.md").read_text("utf8")
+        self.assertIn("mean change = 4", report)
+        self.assertIn("median change = 1", report)
+        self.assertIn("differences verified", report)
+
+    def test_mentor_veto(self):
+        script = self.adapter()
+        script.write_text(
+            script.read_text("utf8").replace('decision="approve"', 'decision="stop"'),
+            encoding="utf8",
+        )
+        self.cmd("run", "--live", "--rounds", "2")
+        self.assertFalse((self.state / "rounds/0002").exists())
+        self.assertFalse((self.state / "rounds/0001/work/06-phd").exists())
+        self.assertIn("stop", (self.state / "latest.md").read_text("utf8"))
+
+    def test_resume_preserves_completed_work_and_checks_inputs(self):
+        script = self.adapter()
+        original = script.read_text("utf8")
+        script.write_text(
+            original.replace("ds=differences()", 'raise ValueError("interruption")'),
+            encoding="utf8",
+        )
+        self.cmd("run", "--live", ok=False)
+        gate = self.state / "rounds/0001/receipts/04-gate.json"
+        stamp = gate.stat().st_mtime_ns
+        self.cmd("run", "--live", ok=False)
+        material = self.path / "materials/pairs.csv"
+        saved = material.read_bytes()
+        material.write_text("changed", encoding="utf8")
+        self.cmd("run", "--live", "--retry", ok=False)
+        material.write_bytes(saved)
+        script.write_text(original, encoding="utf8")
+        self.cmd("run", "--live", "--retry")
+        self.assertEqual(stamp, gate.stat().st_mtime_ns)
+        self.assertIn("complete", (self.state / "latest.md").read_text("utf8"))
+
+    def test_untrusted_message_never_calls_external_adapter(self):
+        self.init()
+        probe = """from genesis_lab import group_chat as g
+import os,uuid
+with g.db() as c:
+    mid=g.post(c,'owner','@林序 @叶澄 hello',nonce='one')
+    assert g.post(c,'owner','@林序 @叶澄 hello',nonce='one')==mid
+tid=str(uuid.uuid4())
+g.register('phd',tid,'execute',os.getpid())
+g.finish(tid)
+with g.db() as c:c.execute("update work_threads set started=started-3")
+def answer(*a,**kw):
+    with g.db() as c:g.post(c,'owner','concurrent')
+    return {'text':'reply'}
+assert g.deliver(model=answer)
+with g.db() as c:
+    assert g.position(c,'phd')==0 and g.position(c,'phd','branch')==mid
+    assert len(g.unread(c,'phd'))==3
+    assert g.history(c)[-1]['reply']==mid
+"""
+        subprocess.run(
+            [sys.executable, "-c", probe], cwd=BASE, env=self.env, check=True
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
