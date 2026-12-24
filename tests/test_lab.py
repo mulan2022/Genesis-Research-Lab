@@ -92,26 +92,41 @@ class LabTest(unittest.TestCase):
         shutil.copyfile(BASE / "examples/pairs.csv", self.path / "materials/pairs.csv")
         return script
 
+    def intercept(self, script, handler):
+        # Exercise the actual adapter protocol independent of its implementation.
+        script.rename(self.path / "original.py")
+        script.write_text(
+            "import io,json,sys,runpy\nfrom pathlib import Path\n"
+            "payload=sys.stdin.read()\nrequest=json.loads(payload)\n"
+            "phase=request['phase']\n" + handler + "\n"
+            "sys.stdin=io.StringIO(payload)\n"
+            "runpy.run_path(str(Path(__file__).with_name('original.py')))\n",
+            encoding="utf8",
+        )
+
     def test_adapter_and_blindness(self):
         script = self.adapter()
-        script.write_text(
-            script.read_text("utf8").replace(
-                'rows=request["inputs"]',
-                'assert set(request["inputs"])=={"findings","submissions"} and "memory" not in request\n    rows=request["inputs"]',
-            ),
-            encoding="utf8",
+        self.intercept(
+            script,
+            """if phase=='review':
+    assert set(request['inputs'])=={'findings','submissions'}
+    assert not {'memory','previous_decisions','chat'} & request.keys()
+    Path('checked').touch()""",
         )
         self.cmd("run", "--live")
         report = (self.state / "latest.md").read_text("utf8")
         self.assertIn("mean change = 4", report)
         self.assertIn("median change = 1", report)
         self.assertIn("differences verified", report)
+        self.assertTrue((self.state / "rounds/0001/work/07-review/checked").exists())
 
     def test_mentor_veto(self):
         script = self.adapter()
-        script.write_text(
-            script.read_text("utf8").replace('decision="approve"', 'decision="stop"'),
-            encoding="utf8",
+        self.intercept(
+            script,
+            """if phase=='gate':
+    print(json.dumps(dict(summary='Stop test',decision='stop',next='',limits=[],sources=[],helpers=[],alerts=[],evidence=[])))
+    sys.exit(0)""",
         )
         self.cmd("run", "--live", "--rounds", "2")
         self.assertFalse((self.state / "rounds/0002").exists())
@@ -121,9 +136,10 @@ class LabTest(unittest.TestCase):
     def test_resume_preserves_completed_work_and_checks_inputs(self):
         script = self.adapter()
         original = script.read_text("utf8")
-        script.write_text(
-            original.replace("ds=differences()", 'raise ValueError("interruption")'),
-            encoding="utf8",
+        self.intercept(
+            script,
+            """if phase=='execute':
+    raise ValueError('interruption')""",
         )
         self.cmd("run", "--live", ok=False)
         gate = self.state / "rounds/0001/receipts/04-gate.json"
