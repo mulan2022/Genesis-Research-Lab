@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "genesis-research-lab"
 version = "0.1.0"
-description = "A local multi-agent research lab with evidence review, research memory and forked conversations"
+description = "A local multi-agent research lab with evidence review, individual research journals and group chat"
 requires-python = ">=3.11"
 authors = [{name = "mulan2022"}]
 license = "MIT"

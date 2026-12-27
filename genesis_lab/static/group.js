@@ -1,7 +1,7 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const colors={phd:'#6ee4c0',phdb:'#ff9eb0',mentor:'#a5b4ff',review:'#c4a1ff',strategy:'#ffb581',user:'#7fcffa',memory:'#a8d7a2',fellow:'#6dd9f0',owner:'#65e7c1'}
-const notices={waiting:'等待通知',pending:'等待本人工作会话',reading:'正在分支中阅读',answered:'已回复',seen:'已送达',failed:'分支回复失败，可重新 @'}
+const notices={waiting:'等待通知',pending:'等待本人工作会话',reading:'正在阅读',answered:'已回复',seen:'已送达',failed:'临时会话回复失败，可重新 @'}
 const workState={pending:'待同步主会话',synced:'已同步主会话',isolated:'独立评议隔离'}
 let members={},quoted=null,sending=false,older=false,ready=false,request=0,signature='',retry=null
 const messages=new Map(),delivery=new Map()
@@ -13,6 +13,7 @@ function node(tag,cls,text){
 }
 function face(id){
  if(id==='owner')return node('div','pic me','我')
+ if(Object.hasOwn(members,id))return Journal.avatar(id,members[id])
  if(!Object.hasOwn(colors,id))id='fellow'
  const pic=node('div','pic'),canvas=node('canvas')
  pic.style.backgroundColor=colors[id]+'24'
@@ -23,10 +24,11 @@ function roster(){
  const people=Object.entries(members)
  $('count').textContent='('+(people.length+1)+')'
  for(const [id,[name,role]] of [...people,['owner',['我','群主']]]){
-  const b=node(id==='owner'?'div':'button','who'),desc=node('div')
+  const b=node('div','who'),desc=node(id==='owner'?'div':'button','who-name')
   desc.append(node('b','',name),node('small','',role));b.append(face(id),desc)
   if(id!=='owner'){
-   b.append(node('span','','@'));b.onclick=()=>mention(name)
+   desc.append(node('span','','@'));desc.onclick=()=>mention(name)
+   desc.setAttribute('aria-label','提及'+name)
    $('faces').append(face(id))
   }
   $('members').append(b)
@@ -156,10 +158,11 @@ $('draft').onkeydown=e=>{
  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229)send(e)
 }
 document.addEventListener('click',e=>{
+ if(Journal.visible()||e.target.closest('.journal-trigger,.journal'))return
  if(!e.target.closest('#picker,#mention,#emoji'))$('picker').hidden=true
  if(!e.target.closest('#side,#membersButton'))$('side').classList.remove('open')
 })
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('picker').hidden=true;$('side').classList.remove('open')}})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!Journal.visible()){$('picker').hidden=true;$('side').classList.remove('open')}})
 async function poll(){await refresh();setTimeout(poll,document.hidden?8000:1800)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
-poll()
+Art.start(poll)

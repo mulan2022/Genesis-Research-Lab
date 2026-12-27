@@ -39,6 +39,125 @@ class LabTest(unittest.TestCase):
         self.cmd("init", str(self.path), "--template", t)
         return self.path / "lab.toml"
 
+    def test_ephemeral_work_and_mention(self):
+        self.init()
+        probe = """
+import json, os, uuid
+from unittest.mock import MagicMock, patch
+from genesis_lab import group_sync as sync, group_chat as chat, group_fork as fork
+from genesis_lab.settings import STATE, write
+
+folder = STATE / 'rounds/0016'
+work = folder / 'work/06-phd'
+task = dict(role='phd', phase='execute', instruction='paired controls')
+write(work / 'input.json', task)
+access = dict(member='phd', model=None, sandbox='workspace-write', effort='high')
+with patch.object(sync,'Client') as client:
+    rpc = client.return_value.rpc
+    rpc.side_effect = [{}, {'thread': {'ephemeral': False, 'id': 'unexpected'}}]
+    try:
+        sync.work(None, 'execute', work, b'task', access, chat.STORE)
+        raise AssertionError('accepted non-ephemeral session')
+    except fork.ForkError as exc:
+        assert str(exc)=='persistent_work_thread'
+    assert rpc.call_count == 2 and rpc.call_args.kwargs['ephemeral'] is True
+
+tid = str(uuid.uuid4())
+chat.register('phd', tid, 'execute', os.getpid(), work=work)
+with chat.db() as c:
+    source = chat.current(c, 'phd')
+assert json.loads(fork.work_context(source, chat.STORE)) == {'task':task}
+chat.finish(tid)
+write(folder / 'receipts/06-phd.json', dict(task,report={'summary':'controls done'}))
+with patch.object(fork, 'server') as server:
+    client = server.return_value.__enter__.return_value
+    client.rpc.side_effect = [
+        dict(thread=dict(id='new',ephemeral=True),sandbox=dict(type='readOnly',networkAccess=False)),
+        dict(turn=dict(id='reply')), {}
+    ]
+    fork.reply('mention', source, cwd=chat.STORE)
+    start, turn, end = client.rpc.call_args_list
+    assert start.args==('thread/start',) and start.kwargs['ephemeral'] is True
+    assert start.kwargs['sandbox']=='read-only' and 'threadId' not in start.kwargs
+    assert turn.kwargs['threadId']=='new'
+    assert 'controls done' in turn.kwargs['input'][0]['text']
+for invalid in [dict(source,member='phdb'),dict(source,step='../06-phd')]:
+    try:
+        fork.work_context(invalid, chat.STORE)
+        raise AssertionError('borrowed another context')
+    except fork.ForkError:
+        pass
+"""
+        subprocess.run(
+            [sys.executable, "-c", probe], cwd=BASE, env=self.env, check=True
+        )
+
+    def test_personal_journals(self):
+        self.init()
+        probe = """
+import json
+from unittest.mock import MagicMock, patch
+from genesis_lab import backend, personal, group_chat as chat
+from genesis_lab.settings import STATE, write, read, ROLES
+
+def receipt(who, number, key, marker):
+    path = STATE / 'rounds' / f'{number:04d}' / 'receipts' / (key+'.json')
+    report = personal.Report(dict(summary='study', decision='record', evidence=[],
+        limits=[], sources=[], helpers=[], alerts=[], next='test',
+        personal_note=dict(experience=marker, lesson='lesson', idea='idea')), [])
+    write(path,dict(role=who, key=key, name=chat.name(who), at='now',
+                    phase='proposal', report=report))
+    return path,report
+
+for i,who in enumerate(ROLES):
+    path,report=receipt(who,1,'03-'+who,'private-'+who+'!')
+    personal.remember(path, report)
+    assert 'personal_note' not in read(path)['report']
+old,_=receipt('phd',2,'03-phd','never-persist-this')
+for n in range(3,11):
+    path,report=receipt('phd',n,'03-phd','new')
+    personal.remember(path,report)
+assert personal.backfill()==personal.backfill()
+assert personal.backfill()['phd']==10
+assert 'never-persist-this' not in str(personal.recall('phd','proposal','第2轮'))
+cards=personal.recall('phd','proposal','第1轮')
+assert cards[0]['round']==10 and len(cards)==5 and 'private-phd!' in str(cards)
+assert 'private-phdb!' not in str(cards)
+book=list(personal.journal(STATE,'phd'))
+assert len(book)==10 and book[0]['round']==10 and book[-1]['round']==1
+assert book[-1]['reflection']['experience']=='private-phd!'
+assert not book[-2]['reflection'] and 'private-phdb!' not in str(book)
+assert all(not {'source','sha256','recalled'} & row.keys() for row in book)
+assert not personal.recall('fellow-0123456789ab','helper','')
+with chat.db() as c:
+    chat.post(c,'phd','contrast test A')
+    chat.post(c,'phdb','contrast test B')
+    assert [m['text'] for m in chat.own_messages(c,'phd','contrast')]==['contrast test A']
+
+def stream(proc, stage, cwd, prompt, access):
+    assert access['journal']
+    who=access['member']
+    found=[r for r in ROLES if 'private-'+r+'!' in prompt.decode()]
+    assert found==([] if who in chat.BLIND else [who]),(who,found)
+    assert 'private-' not in (cwd/'input.json').read_text()
+    text=json.dumps(dict(report,personal_note=dict(idea='challenge')))
+    events=[dict(item=dict(type='agent_message',text=text)),dict(type='turn.completed',usage={})]
+    return bytes(chr(10).join(map(json.dumps,events)), 'utf8'), b''
+with patch.object(backend, 'executable', return_value='mock'), patch.object(
+    backend.subprocess, 'Popen'), patch.object(backend.watchdog_run,'watch'), patch.object(
+    backend.group_sync, 'stream', side_effect=stream):
+    for who in ROLES:
+        result=backend.model_call(dict(role=who,phase='proposal',project=dict(question='第1轮'),
+                 inputs={}),STATE/'sandbox'/who,settings=dict(backend='codex'))
+        assert result.note['idea']=='challenge' and 'personal_note' not in result
+        assert bool(result.refs)==(who not in chat.BLIND)
+path.write_text('{}')
+assert personal.recall('phd','proposal','')[0]['round']==9
+"""
+        subprocess.run(
+            [sys.executable, "-c", probe], cwd=BASE, env=self.env, check=True
+        )
+
     def test_two_rounds(self):
         self.init()
         self.cmd("run", "--rounds", "2")

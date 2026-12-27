@@ -9,7 +9,7 @@ import threading
 from pathlib import Path
 
 from . import group_chat as chat
-from . import group_sync, watchdog_run
+from . import group_sync, personal, watchdog_run
 from .settings import ROOT, config, read, write
 
 MODEL = config().get("model") or None
@@ -91,6 +91,14 @@ def model_call(packet, folder, allow_write=False, *, settings=None):
     permitted = allow_write and packet["phase"] in ("execute", "helper")
     rules += "仅可在本次工作目录编写并运行研究代码。" if permitted else "本阶段只读。"
     mode = "workspace-write" if permitted else "read-only"
+    cards = []
+    if who in chat.MEMBERS:
+        rules += personal.NOTE_RULES
+        if who not in chat.BLIND:
+            query = (packet["project"]["question"] + "\n"
+                     + json.dumps(packet["inputs"], ensure_ascii=False))
+            cards = personal.recall(who, packet["phase"], query)
+            rules += personal.context(cards)
     prompt = (rules + "\n" + json.dumps(packet, ensure_ascii=False)).encode()
     write(folder / "input.json", packet)
     search = "live" if cfg.get("web_search", False) else "disabled"
@@ -112,7 +120,8 @@ def model_call(packet, folder, allow_write=False, *, settings=None):
         "code_mode_host",
     ]
     access = dict(
-        member=who, model=MODEL, effort=EFFORT, sandbox=mode, schema=packet["phase"]
+        member=who, model=MODEL, effort=EFFORT, sandbox=mode, schema=packet["phase"],
+        journal=who in chat.MEMBERS,
     )
     with subprocess.Popen(
         args,
@@ -146,4 +155,8 @@ def model_call(packet, folder, allow_write=False, *, settings=None):
             "Codex did not complete the stage. Check login, configuration and connectivity."
         )
     write(folder / "usage.json", events[-1].get("usage"))
-    return check(json.loads(answers[-1]))
+    answer = json.loads(answers[-1])
+    if access["journal"]:
+        refs = [f"{c['round']:04d}-{c['step']}" for c in cards]
+        answer = personal.Report(answer, refs)
+    return check(answer)

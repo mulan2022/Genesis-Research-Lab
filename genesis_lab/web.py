@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 from . import group_chat as chat
-from . import lab, wake
+from . import lab, personal, wake
 from .settings import STATE, config
 
 HOST, PORT = "127.0.0.1", 18690
@@ -20,6 +20,8 @@ FILES = {
     "/home.css": ("home.css", "text/css"),
     "/group.js": ("group.js", "text/javascript"),
     "/art.js": ("art.js", "text/javascript"),
+    "/journal.js": ("journal.js", "text/javascript"),
+    "/journal.css": ("journal.css", "text/css"),
     "/group.css": ("group.css", "text/css"),
     "/lab.css": ("lab.css", "text/css"),
 }
@@ -54,6 +56,18 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply((UI / fn).read_bytes(), mime=mime)
         if target.path == "/state":
             return self.reply(lab.snapshot())
+        if target.path.startswith("/journal/"):
+            who = target.path.removeprefix("/journal/")
+            if who not in chat.MEMBERS:
+                return self.reply({}, 404)
+            if (self.headers.get("X-Genesis-View") != "journal"
+                    or self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin"):
+                return self.reply({}, 403)
+            try:
+                entries = list(personal.journal(STATE, who))
+            except (OSError, ValueError, KeyError, TypeError):
+                return self.reply({}, 503)
+            return self.reply(dict(entries=entries))
         if target.path != "/messages":
             return self.reply({}, 404)
         try:

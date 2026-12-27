@@ -26,4 +26,6 @@ python -m genesis_lab -p workspaces/study serve --live
 
 For simultaneous chat, start the server in a second terminal. Codex uses read-only mode by default. Add `--write` for execution and helper stages that need workspace writes. The optional command backend executes a trusted external program as your local user. Review [the execution boundaries](../SECURITY.md) first.
 
+The Codex backend uses temporary sessions for research and chat replies. Each member can draw on their own project journal across rounds. Independent review sessions exclude prior journals. Click an avatar on the dashboard or in group chat to search entries by round or keyword. Anyone with dashboard access can read all journals.
+
 A project stores its state under `.genesis/`. The latest research brief is `.genesis/latest.md`. Check source documents, results, negative evidence and citations before drawing conclusions or sharing the draft. MIT licensed. Developed with AI assistance.

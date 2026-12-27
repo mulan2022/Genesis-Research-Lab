@@ -6,7 +6,7 @@ import json
 import os
 import threading
 
-from . import memory, wake
+from . import memory, personal, wake
 from .settings import ROOT, STATE, config, now, read, write
 
 PHASES = {
@@ -266,6 +266,9 @@ def run_round(*, live=False, allow_write=False, retry=False):
                     report=out,
                 ),
             )
+            if isinstance(out, personal.Report):
+                personal.remember(file, out)
+                return dict(out)
             return out
         finally:
             active(key)

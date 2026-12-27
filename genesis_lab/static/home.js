@@ -78,17 +78,16 @@ function render(){
  clones=jobs.filter(x=>x[1].startsWith('fellow-')).length
  $('people').replaceChildren()
  for(const [id,[name,role]] of Object.entries(data.members)){
-  const item=el('a','person')
-  item.href='/chat?to='+id
-  const pic=el('div','pic')
-  const face=el('canvas')
-  Art.avatar(face,id)
-  pic.append(face)
-  const desc=el('div','name')
+  const item=el('div','person')
+  const pic=Journal.avatar(id,data.members[id])
+  const desc=el('a','name')
+  desc.href='/chat?to='+id
+  desc.title='在群聊中 @'+name
   desc.append(el('b','',name),el('small','',role))
   const label=el('span','state'+(active.has(id)?' live':''))
   label.append(el('i'),document.createTextNode(active.has(id)?'工作中':'待命'))
-  item.append(pic,desc,label)
+  desc.append(label)
+  item.append(pic,desc)
   $('people').append(item)
  }
  $('labels').replaceChildren()
@@ -96,6 +95,9 @@ function render(){
   const b=el('a','badge'+(active.has(id)?' live':''),data.members[id][0])
   b.href='/chat?to='+id
   b.style.left=x/448*100+'%';b.style.top=y/236*100+'%';$('labels').append(b)
+  const sprite=Journal.trigger(id,data.members[id],'sprite-note')
+  sprite.style.left=b.style.left;sprite.style.top=b.style.top
+  $('labels').append(sprite)
  }
  $('working').textContent=jobs.length+' 项进行中'
  const prev=$('round').value
@@ -128,4 +130,5 @@ window.onhashchange=()=>{if(data){records();scrollTo(0,0)}}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 function frame(){if(!document.hidden&&!$('overview').hidden)Art.paint($('room'),active,reduce.matches?0:performance.now(),clones)}
 frame();setInterval(frame,100)
-async function poll(){await load();setTimeout(poll,document.hidden?12000:3000)}poll()
+async function poll(){await load();setTimeout(poll,document.hidden?12000:3000)}
+Art.start(poll)

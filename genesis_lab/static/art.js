@@ -230,5 +230,9 @@ function paint(el,active,t,clones){
  for(let j=0;j<5;j++)if(Math.floor(t/900+j)%3)r(297,101+j%4*10,2,2,'#e9ffff')
  for(let j=0;j<4;j++)if((Math.floor(t/700)+j)%4===0)star(166+j*48,28+j%2*10,'#fff6bf')
 }
-return {paint,avatar}
+function start(poll){
+ if(typeof Journal!=='undefined')return poll()
+ document.getElementById('status').textContent='请刷新实验室页面'
+}
+return {paint,avatar,start}
 })()
