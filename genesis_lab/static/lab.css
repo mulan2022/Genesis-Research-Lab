@@ -43,6 +43,8 @@ dialog::backdrop{background:#060713ae;backdrop-filter:blur(4px)}dialog .cap{posi
 #toggleLab .ico{width:16px;stroke-width:2.5}
 #holdNotice{margin:-6px 0 19px;padding:11px 16px;border-radius:10px;border:1px solid #4d3f37;background:#272221;color:#f3c798;font-size:13px;line-height:1.7}
 nav a,.title h1,.logo{white-space:nowrap}
+.bar nav{overflow-x:auto;min-width:0;scrollbar-width:thin}
+@media(max-width:560px){header .bar nav{gap:12px}}
 .meetingHead,.dayRow,.attendees,.speaker,.roundNav,.nextTurn,.agenda h3{display:flex;align-items:center}
 .meetingHead{padding:20px 26px;gap:20px;justify-content:space-between;background:radial-gradient(ellipse at 90% 120%,#343152,transparent 70%),#191e2b}
 .mCaption{font:12px var(--mono);letter-spacing:1.65px;color:var(--green)}

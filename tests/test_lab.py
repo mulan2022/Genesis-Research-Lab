@@ -159,8 +159,16 @@ assert personal.recall('phd','proposal','')[0]['round']==9
         )
 
     def test_two_rounds(self):
+        from genesis_lab.insights import build
+
         self.init()
         self.cmd("run", "--rounds", "2")
+        history = build(self.state)["rounds"]
+        self.assertEqual(len(history), 2)
+        for row in history:
+            self.assertFalse(row["issues"])
+            self.assertTrue(row["verified"])
+            self.assertEqual(len(row["steps"]), 17)
         first = self.state / "rounds/0001"
         self.assertEqual(len(list((first / "receipts").glob("*.json"))), 17)
         self.assertEqual(len(json.loads((first / "meeting.json").read_text("utf8"))), 5)

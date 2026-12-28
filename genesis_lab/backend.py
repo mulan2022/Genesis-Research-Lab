@@ -10,7 +10,8 @@ from pathlib import Path
 
 from . import group_chat as chat
 from . import group_sync, personal, watchdog_run
-from .settings import ROOT, config, read, write
+from .reports import check
+from .settings import ROOT, config, write
 
 MODEL = config().get("model") or None
 EFFORT = config().get("effort", "high")
@@ -26,29 +27,6 @@ def executable():
     if not cmd:
         raise RuntimeError("Install Codex CLI and sign in, or select a local example")
     return cmd
-
-
-def check(out):
-    if not isinstance(out, dict) or set(out) != set(
-        read(chat.BASE / "report.json")["required"]
-    ):
-        raise ValueError("Invalid report fields")
-    for key in ("summary", "decision", "next"):
-        if not isinstance(out[key], str):
-            raise ValueError("Expected string for " + key)
-    for key in ("evidence", "limits", "sources", "helpers", "alerts"):
-        if not isinstance(out[key], list) or not all(
-            isinstance(x, str) for x in out[key]
-        ):
-            raise ValueError("Expected list of strings for " + key)
-    if not out["summary"].strip() or out["decision"] not in (
-        "approve",
-        "revise",
-        "stop",
-        "record",
-    ):
-        raise ValueError("Invalid summary or decision")
-    return out
 
 
 def model_call(packet, folder, allow_write=False, *, settings=None):

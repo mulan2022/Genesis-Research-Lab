@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 from . import group_chat as chat
-from . import lab, personal, wake
+from . import insights, lab, personal, wake
 from .settings import STATE, config
 
 HOST, PORT = "127.0.0.1", 18690
@@ -16,6 +16,9 @@ UI = chat.BASE / "static"
 FILES = {
     "/": ("index.html", "text/html"),
     "/chat": ("group.html", "text/html"),
+    "/insights": ("insights.html", "text/html"),
+    "/insights.css": ("insights.css", "text/css"),
+    "/insights.js": ("insights.js", "text/javascript"),
     "/home.js": ("home.js", "text/javascript"),
     "/home.css": ("home.css", "text/css"),
     "/group.js": ("group.js", "text/javascript"),
@@ -56,6 +59,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply((UI / fn).read_bytes(), mime=mime)
         if target.path == "/state":
             return self.reply(lab.snapshot())
+        if target.path == "/insights/data":
+            if (self.headers.get("X-Genesis-View") != "insights"
+                    or self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin"):
+                return self.reply({}, 403)
+            try:
+                return self.reply(insights.build(STATE))
+            except (OSError, ValueError):
+                return self.reply({}, 503)
         if target.path.startswith("/journal/"):
             who = target.path.removeprefix("/journal/")
             if who not in chat.MEMBERS:

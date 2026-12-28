@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><title>研究分析 · Genesis Research Lab</title>
+<link rel="stylesheet" href="/lab.css"><link rel="stylesheet" href="/insights.css">
+<script defer src="/insights.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+ <a class="logo" href="/"><svg width="32" height="32" viewBox="0 0 32 32" fill="#65e7c1" aria-hidden="true"><path d="M12 1h8v4h5v4h4v6H17v-4h4V9h-9v3H8v10h5v3h8v-5h-6v-4h14v10h-5v4H10v-4H4v-5H1V10h5V5h6z"/></svg>Genesis</a>
+ <nav><a href="/">研究现场</a><a href="/chat">群聊</a><a href="/#meetings">课题组会</a><a href="/#records">实验记录</a><a href="/#alerts">直报中心</a><a href="/#memory">研究记忆</a><a class="on" aria-current="page" href="/insights">研究分析</a></nav>
+</div></header>
+<main class="wrap">
+ <div class="title"><h1>研究分析</h1><span class="space"></span><span id="sync"></span><button class="btn" id="refresh">刷新记录</button></div>
+ <p id="notice" role="status">正在读取本项目的历史轮次…</p>
+ <div id="dashboard" hidden>
+  <div class="metrics" id="totals"></div>
+  <div class="switch" aria-label="分析视图">
+   <a href="#overview">研究概览</a><a href="#search">历史检索</a><a href="#replay">协作回放</a><a href="#audit">数据复核</a>
+  </div>
+  <div id="overview" class="columns">
+   <section class="card">
+    <div class="head"><h2>研究员 Token 排行</h2><select id="metric" aria-label="排行指标">
+     <option value="total">输入 + 输出</option><option value="fresh">非缓存输入 + 输出</option><option value="output">仅输出</option>
+    </select></div>
+    <p class="hint" id="coverage"></p>
+    <div id="ranks"></div>
+   </section>
+   <section class="card">
+    <div class="head"><h2>每轮研究耗时</h2><select id="order" aria-label="耗时排序"><option value="recent">最近优先</option><option value="longest">最长优先</option></select></div>
+    <p class="hint">按计划到结案计时，包含暂停。虚线表示仅有部分时段。选择一轮可回放各阶段。</p>
+    <div id="times"></div>
+   </section>
+  </div>
+  <section id="search" class="card" hidden>
+   <div class="head filters">
+    <input id="query" type="search" placeholder="搜索摘要、证据、局限、来源、直报或下一步…" aria-label="搜索全部公开回执">
+    <select id="who" aria-label="研究员"></select><select id="phase" aria-label="阶段"></select><select id="which" aria-label="轮次"></select>
+    <button id="clear" class="btn">重置</button>
+   </div>
+   <p id="matches" class="hint" role="status"></p>
+   <div id="results"></div><button class="btn" id="more">加载更多</button>
+  </section>
+  <section id="replay" class="card" hidden>
+   <div class="head"><h2>协作回放</h2><select id="round" aria-label="回放轮次"></select>
+    <label class="import">本地导入双人协作日志<input id="file" type="file" accept=".jsonl"></label>
+   </div>
+   <p id="replayNote" class="hint" role="status"></p>
+   <div id="player">
+    <div class="controls"><button class="btn" id="prev">上一步</button><button class="btn" id="play">播放</button><button class="btn" id="next">下一步</button>
+     <input type="range" min="0" value="0" id="seek" aria-label="回放进度"><span class="mono" id="position"></span>
+    </div>
+    <div class="timeline"><div id="rail"></div><article id="detail"></article></div>
+   </div>
+  </section>
+  <section id="audit" class="card" hidden>
+   <div class="head"><h2>实验数据复核</h2><label><input id="onlyIssues" type="checkbox"> 只看需查看的记录</label></div>
+   <p class="hint">每次读取时自动核对阶段、决定、时间、用量及公开提交物。检查 JSON 语法和 CSV / TSV 列数。有送审指纹时比对文件名及文本内容。未结案的轮次不检查缺失阶段。结果不代表科学结论已复现。</p>
+   <div id="checks"></div>
+  </section>
+ </div>
+</main>
+</body>
+</html>

@@ -6,7 +6,7 @@ import json
 import os
 import threading
 
-from . import memory, personal, wake
+from . import memory, personal, reports, wake
 from .settings import ROOT, STATE, config, now, read, write
 
 PHASES = {
@@ -255,6 +255,9 @@ def run_round(*, live=False, allow_write=False, retry=False):
             backend.check(out)
             if phase in ("gate", "review") and out["decision"] == "record":
                 raise ValueError("Missing explicit decision at " + key)
+            metadata = {}
+            if phase == "review":
+                metadata["submission_hashes"] = reports.submission_hashes(inputs["submissions"])
             write(
                 file,
                 dict(
@@ -264,6 +267,7 @@ def run_round(*, live=False, allow_write=False, retry=False):
                     phase=phase,
                     at=now(),
                     report=out,
+                    **metadata,
                 ),
             )
             if isinstance(out, personal.Report):
@@ -380,15 +384,7 @@ def run_round(*, live=False, allow_write=False, retry=False):
             ),
         )
         stage("10-draft", "phd", "draft", discussion)
-        decision = (
-            "stop"
-            if "stop" in (meeting["decision"], review["decision"])
-            else (
-                "revise"
-                if "revise" in (meeting["decision"], review["decision"])
-                else "complete"
-            )
-        )
+        decision = reports.verdict(review["decision"], meeting["decision"])
         return publish(folder, decision)
     except Paused:
         status(state="paused", active={})
